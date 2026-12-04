@@ -70,6 +70,16 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
           df -h /
 
+      # doc-gen4 runs many jobs in parallel; without extra swap the last steps fail with
+      # "resource exhausted (error code: 12, not enough memory)" on a 16 GB runner.
+      - name: Add swap
+        run: |
+          sudo fallocate -l 16G /swapfile-docs
+          sudo chmod 600 /swapfile-docs
+          sudo mkswap /swapfile-docs
+          sudo swapon /swapfile-docs
+          free -h
+
       - name: Install elan
         run: |
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
