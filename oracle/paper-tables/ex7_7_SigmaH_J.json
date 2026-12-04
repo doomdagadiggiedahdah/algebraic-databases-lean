@@ -1,0 +1,151 @@
+{
+ "example": "Example 7.7, Figure 6: Sigma_H(J) on schema L",
+ "paper_lines": "ref/paper.txt 3640-3700 (Fig. 6), 3733-3760",
+ "fks": {
+  "Emp": {
+   "wrk": "Dept",
+   "mgr": "Emp",
+   "on": "Team"
+  },
+  "Dept": {
+   "sec": "Emp"
+  },
+  "Team": {
+   "bel": "Dept"
+  }
+ },
+ "nulls": [
+  "x",
+  "t1.col",
+  "t2.col",
+  "t3.col",
+  "t4.col"
+ ],
+ "type_algebra": "J's algebra plus fresh Str indeterminates t1.col..t4.col",
+ "tables": {
+  "Emp": {
+   "columns": [
+    "ID",
+    "last",
+    "wrk",
+    "mgr",
+    "sal",
+    "on"
+   ],
+   "rows": [
+    [
+     "e1",
+     "Gauss",
+     "d3",
+     "e1",
+     "250",
+     "t1"
+    ],
+    [
+     "e2",
+     "Noether",
+     "d2",
+     "e4",
+     "200",
+     "t2"
+    ],
+    [
+     "e3",
+     "Einstein",
+     "d1",
+     "e3",
+     "300",
+     "t3"
+    ],
+    [
+     "e4",
+     "Turing",
+     "d2",
+     "e4",
+     "400",
+     "t2"
+    ],
+    [
+     "e5",
+     "Newton",
+     "d3",
+     "e1",
+     "100",
+     "t1"
+    ],
+    [
+     "e6",
+     "Euclid",
+     "d2",
+     "e7",
+     "150",
+     "t4"
+    ],
+    [
+     "e7",
+     "Hypatia",
+     "d2",
+     "e7",
+     "x",
+     "t4"
+    ]
+   ],
+   "count": 7
+  },
+  "Dept": {
+   "columns": [
+    "ID",
+    "name",
+    "sec"
+   ],
+   "rows": [
+    [
+     "d1",
+     "HR",
+     "e3"
+    ],
+    [
+     "d2",
+     "Admin",
+     "e6"
+    ],
+    [
+     "d3",
+     "IT",
+     "e5"
+    ]
+   ],
+   "count": 3
+  },
+  "Team": {
+   "columns": [
+    "ID",
+    "bel",
+    "col"
+   ],
+   "rows": [
+    [
+     "t1",
+     "d3",
+     "t1.col"
+    ],
+    [
+     "t2",
+     "d2",
+     "t2.col"
+    ],
+    [
+     "t3",
+     "d1",
+     "t3.col"
+    ],
+    [
+     "t4",
+     "d2",
+     "t4.col"
+    ]
+   ],
+   "count": 4
+  }
+ }
+}

@@ -1,0 +1,40 @@
+{
+ "example": "Example 7.10: Delta_F(Pi_G J) on schema R",
+ "paper_lines": "ref/paper.txt 3866-3895",
+ "fks": {
+  "A": {}
+ },
+ "nulls": [],
+ "type_algebra": "same as J (Remark 7.6)",
+ "tables": {
+  "A": {
+   "columns": [
+    "ID",
+    "emp_last",
+    "dept_name",
+    "diff"
+   ],
+   "rows": [
+    [
+     "qr1",
+     "Noether",
+     "HR",
+     "100"
+    ],
+    [
+     "qr2",
+     "Euclid",
+     "HR",
+     "150"
+    ],
+    [
+     "qr3",
+     "Euclid",
+     "Admin",
+     "0"
+    ]
+   ],
+   "count": 3
+  }
+ }
+}

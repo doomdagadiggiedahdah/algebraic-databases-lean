@@ -1,0 +1,15 @@
+name = "algdb"
+defaultTargets = ["AlgDB"]
+
+[leanOptions]
+autoImplicit = false
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "AlgDB"
+# build every module under AlgDB/, not only those reachable from the root
+globs = ["AlgDB.*"]

@@ -1,0 +1,345 @@
+import AlgDB.Paper.E6_16
+import AlgDB.Tests.PresHom
+import Mathlib.Data.Set.Card
+
+/-!
+# Example 6.18: transforms `I' → I` between presented instances
+
+The paper takes the context `Γ_I' = {e' : Emp}` with equations `e'.wrk.name = Admin` and `(e'.sal ≤ e'.wrk.sec.sal) = ⊤`, and counts two context morphisms `Γ_I → Γ_I'` respecting these equations: `[e' ≔ e]` and `[e' ≔ e.wrk.sec]`.
+(`ref/paper.txt`, lines 3202-3222)
+
+Erratum (see `oracle/cql/ex6_16_18_I.cql`): `[e' ≔ e]` is not derivable. `I` only knows
+`e.sal ≤ d.sec.sal`, and `e.wrk` is not identified with `d`, so `e.sal ≤ e.wrk.sec.sal` fails.
+CQL rejects `e' ↦ e`; it also rejects `e' ↦ e.wrk.sec` but only because it lacks reflexivity of
+`≤` (there the goal is `s ≤ s`). So the count is 1, not 2.
+-/
+
+namespace AlgDB.Paper.E6_18
+
+open CategoryTheory Limits Opposite AlgDB.Tests AlgDB.Tests.Ex
+
+def jmgr' : Fin 4 → Fin 4 := ![1, 1, 3, 3]
+def jsec' : Fin 1 → Fin 4 := ![2]
+def jsecm' : Fin 1 → Fin 4 := ![3]
+
+/-- Entity part of `I'`: rows `e', e'.mgr, e'.wrk.sec, e'.wrk.sec.mgr`; one department row. -/
+def I'E : SOb ⥤ Type where
+  obj | .emp => Fin 4 | .dept => Fin 1
+  map {a b} f := match a, b, f with
+    | _, _, .idE => 𝟙 _ | _, _, .idD => 𝟙 _
+    | _, _, .mgr => TypeCat.ofHom jmgr'
+    | _, _, .ws => TypeCat.ofHom (fun _ => 2)
+    | _, _, .wsm => TypeCat.ofHom (fun _ => 3)
+    | _, _, .wrk => TypeCat.ofHom (fun _ => (0 : Fin 1))
+    | _, _, .sec => TypeCat.ofHom jsec'
+    | _, _, .secm => TypeCat.ofHom jsecm'
+  map_id := by rintro (_ | _) <;> rfl
+  map_comp := by
+    rintro _ _ _ f g; cases f <;> cases g <;> (ext x; revert x; decide +kernel)
+
+/-- Null space of `I'`: salaries and last names, subject to `e'.sal ≤ e'.wrk.sec.sal` and `sal ≤ mgr.sal`. -/
+abbrev I'Null : Type :=
+  {v : (Fin 4 → ℤ) × (Fin 4 → String) // v.1 0 ≤ v.1 1 ∧ v.1 2 ≤ v.1 3 ∧ v.1 0 ≤ v.1 2}
+
+def I'val : ∀ d (a : S.Att d), I'E.obj d → I'Null → (S.srt a).denote
+  | _, .sal, i, ξ => (ξ.1.1 i : ℤ)
+  | _, .last, i, ξ => (ξ.1.2 i : String)
+  | _, .name, _, _ => ("Admin" : String)
+
+/-- **Example 6.18**: the instance `I'`. -/
+def I' : Instance S.schema :=
+  S.inst I'E I'Null I'val (by
+    rintro (_ | _) i ⟨⟨s, l⟩, h0, h1, h2⟩
+    · change Fin 4 at i
+      change @LE.le ℤ _ (s i) (s (jmgr' i))
+      fin_cases i <;> simp [jmgr'] <;> omega
+    · trivial)
+
+/-- Transforms `I' → I` correspond to rows `ε' ∈ I(Emp)` with `ε'.wrk.name = Admin` and
+`(ε'.sal ≤ ε'.wrk.sec.sal) = ⊤` in `I` (for all valuations). Row indices as in `E6_16`. -/
+def ValidRow (r : Fin 6) : Prop :=
+  ∀ ξ : E6_16.INull,
+    (E6_16.ival .dept .name (E6_16.rowD (E6_16.iwrk r)) ξ : String) = "Admin" ∧
+    @LE.le ℤ _ (E6_16.ival .emp .sal (E6_16.rowE r) ξ)
+      (E6_16.ival .emp .sal (E6_16.rowE (E6_16.isec (E6_16.iwrk r))) ξ)
+
+/-- Only `e.wrk.sec` (row 2) qualifies; `e` (row 0), the paper's other claimed one, does not. -/
+theorem E6_18_rows : {r | ValidRow r} = {2} := by
+  ext r
+  simp only [Set.mem_setOf_eq, Set.mem_singleton_iff]
+  constructor
+  · intro h
+    fin_cases r
+    · exfalso
+      have := (h ⟨(![5, 5, 0, 0, 5, 5], fun _ => "", "x"), by decide⟩).2
+      revert this; simp [E6_16.ival, E6_16.iwrk, E6_16.isec] <;> decide +kernel
+    · exfalso
+      have := (h ⟨(![0, 5, 0, 0, 0, 0], fun _ => "", "x"), by decide⟩).2
+      revert this; simp [E6_16.ival, E6_16.iwrk, E6_16.isec] <;> decide +kernel
+    · rfl
+    · exfalso
+      have := (h ⟨(![0, 0, 0, 5, 0, 0], fun _ => "", "x"), by decide⟩).2
+      revert this; simp [E6_16.ival, E6_16.iwrk, E6_16.isec] <;> decide +kernel
+    · exfalso
+      have := (h ⟨(![0, 0, 0, 0, 0, 0], fun _ => "", "x"), by decide⟩).1
+      revert this; simp [E6_16.ival, E6_16.iwrk]
+      exact fun h => absurd (congrArg String.length (show "x" = "Admin" from h)) (by decide)
+    · exfalso
+      have := (h ⟨(![0, 0, 0, 0, 0, 0], fun _ => "", "x"), by decide⟩).1
+      revert this; simp [E6_16.ival, E6_16.iwrk]
+      exact fun h => absurd (congrArg String.length (show "x" = "Admin" from h)) (by decide)
+  · rintro rfl ξ
+    refine ⟨rfl, ?_⟩
+    exact le_rfl
+
+/-- `[e' ≔ e]` is not a transform (paper claims it is). -/
+theorem E6_18_e_invalid : ¬ ValidRow 0 := by
+  intro h
+  have : (0 : Fin 6) ∈ {r | ValidRow r} := h
+  rw [E6_18_rows] at this
+  exact absurd this (by decide)
+
+/-! Hom classification for `I' ⟶ I` (via `AlgDB/Tests/PresHom.lean`), w-bimod: a transform
+is the image `r` of `e'`, and exists iff `ValidRow r`. -/
+namespace Hom
+open E6_16
+
+/-- Images of the rows `e', e'.mgr, e'.ws, e'.wsm` under `e' ↦ r`. -/
+def rowsE (r : Fin 6) : Fin 4 → Fin 6 := ![r, imgr r, isec (iwrk r), isecm (iwrk r)]
+
+theorem rows_nat (r : Fin 6) :
+    (∀ i, rowsE r (jmgr' i) = imgr (rowsE r i)) ∧
+    (∀ i, rowsE r 2 = isec (iwrk (rowsE r i))) ∧
+    (∀ i, rowsE r 3 = isecm (iwrk (rowsE r i))) ∧
+    (∀ i, iwrk r = iwrk (rowsE r i)) ∧
+    (∀ j, rowsE r (jsec' j) = isec (iwrk r)) ∧
+    (∀ j, rowsE r (jsecm' j) = isecm (iwrk r)) := by
+  revert r; decide +kernel
+
+/-- The entity map generated by `e' ↦ r`. -/
+def mkNat (r : Fin 6) : I'E ⟶ IE where
+  app
+    | .emp => TypeCat.ofHom (rowsE r)
+    | .dept => TypeCat.ofHom (fun _ => iwrk r)
+  naturality := by
+    rintro _ _ f
+    obtain ⟨h1, h2, h3, h4, h5, h6⟩ := rows_nat r
+    cases f <;> ext i
+    · rfl
+    · exact h1 i
+    · exact h2 i
+    · exact h3 i
+    · exact h4 i
+    · exact h5 i
+    · exact h6 i
+    · rfl
+
+theorem eta (h : I'E ⟶ IE) : h = mkNat (h.app .emp (0 : Fin 4)) := by
+  have n := fun {a b : SOb} (f : a ⟶ b) x => NatTrans.naturality_apply h f x
+  ext c i
+  cases c
+  · change Fin 4 at i
+    fin_cases i
+    · rfl
+    · exact n SHom.mgr (0 : Fin 4)
+    · exact n SHom.ws (0 : Fin 4)
+    · exact n SHom.wsm (0 : Fin 4)
+  · change Fin 1 at i
+    fin_cases i
+    exact n SHom.wrk (0 : Fin 4)
+
+theorem cond_iff (r : Fin 6) :
+    (∃ k, S.HomCond (val := I'val) (val' := ival) (mkNat r) k) ↔ ValidRow r := by
+  constructor
+  · rintro ⟨k, hk⟩ ξ
+    refine ⟨hk .dept .name (0 : Fin 1) ξ, ?_⟩
+    have h0 := hk .emp .sal (0 : Fin 4) ξ
+    have h2 := hk .emp .sal (2 : Fin 4) ξ
+    have := (k ξ).2.2.2
+    change ival .emp .sal r ξ = (k ξ).1.1 0 at h0
+    change ival .emp .sal (isec (iwrk r)) ξ = (k ξ).1.1 2 at h2
+    change @LE.le ℤ _ (ival .emp .sal r ξ) (ival .emp .sal (isec (iwrk r)) ξ)
+    rw [h0, h2]; exact this
+  · intro hv
+    have hI : ∀ (i : Fin 6) (ξ : INull), ξ.1.1 i ≤ ξ.1.1 (imgr i) := by
+      rintro i ⟨⟨s, l, n⟩, h0, h1, h2, h3⟩; fin_cases i <;> simp [imgr] <;> omega
+    refine ⟨fun ξ => ⟨(fun i => ival .emp .sal (rowsE r i) ξ,
+      fun i => ival .emp .last (rowsE r i) ξ), hI _ ξ, ?_, (hv ξ).2⟩, ?_⟩
+    · have := hI (isec (iwrk r)) ξ
+      rw [show imgr (isec (iwrk r)) = isecm (iwrk r) by
+        generalize iwrk r = j; revert j; decide] at this
+      exact this
+    rintro c a x ξ
+    cases a
+    · rfl
+    · rfl
+    · exact (hv ξ).1
+
+theorem separated : S.Separated (val := I'val) := fun _ _ h =>
+  Subtype.ext (Prod.ext (funext fun i => h .emp .sal i) (funext fun i => h .emp .last i))
+
+/-- Homs `I' ⟶ I` are the valid rows `e' ↦ r`. -/
+noncomputable def equiv : (I' ⟶ I) ≃ {r // ValidRow r} :=
+  (Pres.homEquiv (E' := IE) (X' := INull) (val' := ival)
+    (Pres.exists_injective_int I'Null).choose_spec separated).trans
+  { toFun h := ⟨h.1.app .emp (0 : Fin 4), (cond_iff _).1 (eta h.1 ▸ h.2)⟩
+    invFun r := ⟨mkNat r.1, (cond_iff _).2 r.2⟩
+    left_inv h := Subtype.ext (eta h.1).symm
+    right_inv _ := rfl }
+
+end Hom
+
+/-- The set of transforms `I' → I` has ONE element (paper: two). -/
+theorem E6_18_transforms : Nat.card (I' ⟶ E6_16.I) = 1 := by
+  rw [Nat.card_congr Hom.equiv]
+  change Nat.card ({r | ValidRow r} : Set _) = 1
+  rw [E6_18_rows, Nat.card_coe_set_eq, Set.ncard_singleton]
+
+/-- ERRATUM: the paper's claim of two transforms `I' → I` is false. -/
+theorem E6_18_paper_claim_false : ¬ (Nat.card (I' ⟶ E6_16.I) = 2) := by
+  rw [E6_18_transforms]; decide
+
+/-- Likely intended statement: transforms `I → I'` (context morphisms `Γ_I' → Γ_I`) number two:
+`[e ≔ e', d ≔ e'.wrk]` and `[e ≔ e'.wrk.sec, d ≔ e'.wrk]`. Rows of `I'`: `e' = 0`, `e'.wrk.sec = 2`;
+the department `e'.wrk` is row 0 of `I'(Dept)`. -/
+def revGens : Set (Fin 4 × Fin 1) := {(0, 0), (2, 0)}
+
+/-- The two assignments `(ε, δ) ∈ I'(Emp) × I'(Dept)` satisfying the equations of `I`. -/
+theorem E6_18_reverse_rows :
+    {p : Fin 4 × Fin 1 | ∀ ξ : I'Null,
+      (I'val .dept .name (show I'E.obj SOb.dept from (I'E.map SHom.wrk p.1)) ξ : String) = "Admin" ∧
+      @LE.le ℤ _ (I'val .emp .sal (show I'E.obj SOb.emp from p.1) ξ)
+        (I'val .emp .sal (show I'E.obj SOb.emp from I'E.map SHom.sec p.2) ξ)} = revGens := by
+  ext ⟨i, j⟩
+  have hj : j = 0 := Subsingleton.elim _ _
+  subst hj
+  simp only [Set.mem_setOf_eq, revGens, Set.mem_insert_iff, Set.mem_singleton_iff, Prod.mk.injEq,
+    and_true]
+  constructor
+  · intro h
+    fin_cases i
+    · exact Or.inl rfl
+    · exfalso
+      have := (h ⟨(![0, 5, 0, 0], fun _ => ""), by decide⟩).2
+      revert this; simp [I'val, I'E, jsec'] <;> decide +kernel
+    · exact Or.inr rfl
+    · exfalso
+      have := (h ⟨(![0, 0, 0, 5], fun _ => ""), by decide⟩).2
+      revert this; simp [I'val, I'E, jsec'] <;> decide +kernel
+  · rintro (rfl | rfl) ξ
+    · exact ⟨rfl, ξ.2.2.2⟩
+    · exact ⟨rfl, le_rfl⟩
+
+/-! Hom classification for `I ⟶ I'` (via `AlgDB/Tests/PresHom.lean`), w-bimod: a transform
+is its generator assignment `(ε, δ)`, and exists iff `RevValid (ε, δ)`. -/
+namespace RevHom
+open E6_16
+
+/-- Images of the six `Emp` rows of `I` under `e ↦ ε`, `d ↦ δ`. -/
+def rowsE (p : Fin 4 × Fin 1) : Fin 6 → Fin 4 :=
+  ![p.1, jmgr' p.1, 2, 3, jsec' p.2, jsecm' p.2]
+
+def rowsD (p : Fin 4 × Fin 1) : Fin 2 → Fin 1 := ![0, p.2]
+
+theorem rows_nat (p : Fin 4 × Fin 1) :
+    (∀ i, rowsE p (imgr i) = jmgr' (rowsE p i)) ∧
+    (∀ i, rowsE p (isec (iwrk i)) = 2) ∧
+    (∀ i, rowsE p (isecm (iwrk i)) = 3) ∧
+    (∀ i, rowsD p (iwrk i) = 0) ∧
+    (∀ j, rowsE p (isec j) = jsec' (rowsD p j)) ∧
+    (∀ j, rowsE p (isecm j) = jsecm' (rowsD p j)) := by
+  revert p; decide +kernel
+
+def mkNat (p : Fin 4 × Fin 1) : IE ⟶ I'E where
+  app
+    | .emp => TypeCat.ofHom (rowsE p)
+    | .dept => TypeCat.ofHom (rowsD p)
+  naturality := by
+    rintro _ _ f
+    obtain ⟨h1, h2, h3, h4, h5, h6⟩ := rows_nat p
+    cases f <;> ext i
+    · rfl
+    · exact h1 i
+    · exact h2 i
+    · exact h3 i
+    · exact h4 i
+    · exact h5 i
+    · exact h6 i
+    · rfl
+
+def gen (h : IE ⟶ I'E) : Fin 4 × Fin 1 := (h.app .emp (0 : Fin 6), h.app .dept (1 : Fin 2))
+
+theorem eta (h : IE ⟶ I'E) : h = mkNat (gen h) := by
+  have n := fun {a b : SOb} (f : a ⟶ b) x => NatTrans.naturality_apply h f x
+  ext c i
+  cases c
+  · change Fin 6 at i
+    fin_cases i
+    · rfl
+    · exact n SHom.mgr (0 : Fin 6)
+    · exact n SHom.ws (0 : Fin 6)
+    · exact n SHom.wsm (0 : Fin 6)
+    · exact n SHom.sec (1 : Fin 2)
+    · exact n SHom.secm (1 : Fin 2)
+  · change Fin 2 at i
+    fin_cases i
+    · exact Subsingleton.elim (α := Fin 1) _ _
+    · rfl
+
+/-- The equations of `I` at `(ε, δ)`, evaluated in `I'` (the set of `E6_18_reverse_rows`). -/
+def RevValid (p : Fin 4 × Fin 1) : Prop :=
+  ∀ ξ : I'Null,
+    (I'val .dept .name (show I'E.obj SOb.dept from (I'E.map SHom.wrk p.1)) ξ : String) = "Admin" ∧
+    @LE.le ℤ _ (I'val .emp .sal (show I'E.obj SOb.emp from p.1) ξ)
+      (I'val .emp .sal (show I'E.obj SOb.emp from I'E.map SHom.sec p.2) ξ)
+
+theorem cond_iff (p : Fin 4 × Fin 1) :
+    (∃ k, S.HomCond (val := ival) (val' := I'val) (mkNat p) k) ↔ RevValid p := by
+  constructor
+  · rintro ⟨k, hk⟩ ξ
+    refine ⟨rfl, ?_⟩
+    have h0 := hk .emp .sal (0 : Fin 6) ξ
+    have h4 := hk .emp .sal (4 : Fin 6) ξ
+    have := (k ξ).2.2.2.2
+    change I'val .emp .sal p.1 ξ = (k ξ).1.1 0 at h0
+    change I'val .emp .sal (jsec' p.2) ξ = (k ξ).1.1 4 at h4
+    change @LE.le ℤ _ (I'val .emp .sal p.1 ξ) (I'val .emp .sal (jsec' p.2) ξ)
+    rw [h0, h4]; exact this
+  · intro hv
+    have hI : ∀ (i : Fin 4) (ξ : I'Null), ξ.1.1 i ≤ ξ.1.1 (jmgr' i) := by
+      rintro i ⟨⟨s, l⟩, h0, h1, h2⟩; fin_cases i <;> simp [jmgr'] <;> omega
+    obtain ⟨ε, δ⟩ := p
+    obtain rfl : δ = 0 := Subsingleton.elim _ _
+    refine ⟨fun ξ => ⟨(fun i => I'val .emp .sal (rowsE (ε, 0) i) ξ,
+      fun i => I'val .emp .last (rowsE (ε, 0) i) ξ, "Admin"),
+      hI _ ξ, hI 2 ξ, hI 2 ξ, (hv ξ).2⟩, ?_⟩
+    rintro c a x ξ
+    cases a
+    · rfl
+    · rfl
+    · change Fin 2 at x
+      fin_cases x <;> rfl
+
+theorem separated : S.Separated (val := ival) := fun _ _ h =>
+  Subtype.ext (Prod.ext (funext fun i => h .emp .sal i)
+    (Prod.ext (funext fun i => h .emp .last i) (h .dept .name (1 : Fin 2))))
+
+/-- Homs `I ⟶ I'` are the valid generator assignments. -/
+noncomputable def equiv : (I ⟶ I') ≃ {p // RevValid p} :=
+  (Pres.homEquiv (E' := I'E) (X' := I'Null) (val' := I'val)
+    (Pres.exists_injective_int INull).choose_spec separated).trans
+  { toFun h := ⟨gen h.1, (cond_iff _).1 (eta h.1 ▸ h.2)⟩
+    invFun p := ⟨mkNat p.1, (cond_iff _).2 p.2⟩
+    left_inv h := Subtype.ext (eta h.1).symm
+    right_inv _ := rfl }
+
+end RevHom
+
+/-- There are exactly two transforms `I → I'`. -/
+theorem E6_18_reverse : Nat.card (E6_16.I ⟶ I') = 2 := by
+  rw [Nat.card_congr RevHom.equiv]
+  change Nat.card ({p | RevHom.RevValid p} : Set _) = 2
+  rw [show {p | RevHom.RevValid p} = revGens from E6_18_reverse_rows, Nat.card_coe_set_eq]
+  exact Set.ncard_pair (by decide)
+
+end AlgDB.Paper.E6_18

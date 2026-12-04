@@ -1,0 +1,19 @@
+diff --git a/src/catdata/provers/CompletionProver.java b/src/catdata/provers/CompletionProver.java
+index dd1c789..8c44175 100644
+--- a/src/catdata/provers/CompletionProver.java
++++ b/src/catdata/provers/CompletionProver.java
+@@ -52,6 +52,14 @@ public class CompletionProver<Ty, En, Sym, Fk, Att, Gen, Sk>
+ 
+ 		Set<Head<Ty, En, Sym, Fk, Att, Gen, Sk>> sigMinusPrec = (new THashSet<>(kb.syms.keySet()));
+ 		sigMinusPrec.removeAll(prec);
++		// oracle patch: a user-given precedence cannot name java literals (true@Bool, 250@Int) or
++		// generators CQL invents internally; put such missing constants at the bottom instead of failing.
++		if (prec2 != null && System.getProperty("cql.precedence.padConstants") != null) {
++			for (Head<Ty, En, Sym, Fk, Att, Gen, Sk> h : sigMinusPrec) {
++				if (kb.syms.get(h).first.isEmpty()) prec.add(0, h);
++			}
++			sigMinusPrec.removeAll(prec);
++		}
+ 		if (!sigMinusPrec.isEmpty() && !kb.syms.keySet().isEmpty()) {
+ 
+ 			throw new RuntimeException(

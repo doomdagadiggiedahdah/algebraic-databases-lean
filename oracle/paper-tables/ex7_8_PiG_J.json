@@ -1,0 +1,135 @@
+{
+ "example": "Example 7.8: Pi_G(J) on schema T",
+ "paper_lines": "ref/paper.txt 3827-3850",
+ "fks": {
+  "Emp": {
+   "wrk": "Dept",
+   "mgr": "Emp"
+  },
+  "Dept": {
+   "sec": "Emp"
+  },
+  "QR": {
+   "f": "Emp",
+   "g": "Dept"
+  }
+ },
+ "nulls": [
+  "x"
+ ],
+ "type_algebra": "same as J: kappa[x : Int]/~",
+ "note": "The paper prints only the QR table; it states Pi_G(J)(Emp)=J(Emp) and Pi_G(J)(Dept)=J(Dept), so those tables are copied from Fig. 4.",
+ "tables": {
+  "Emp": {
+   "columns": [
+    "ID",
+    "last",
+    "wrk",
+    "mgr",
+    "sal"
+   ],
+   "rows": [
+    [
+     "e1",
+     "Gauss",
+     "d3",
+     "e1",
+     "250"
+    ],
+    [
+     "e2",
+     "Noether",
+     "d2",
+     "e4",
+     "200"
+    ],
+    [
+     "e3",
+     "Einstein",
+     "d1",
+     "e3",
+     "300"
+    ],
+    [
+     "e4",
+     "Turing",
+     "d2",
+     "e4",
+     "400"
+    ],
+    [
+     "e5",
+     "Newton",
+     "d3",
+     "e1",
+     "100"
+    ],
+    [
+     "e6",
+     "Euclid",
+     "d2",
+     "e7",
+     "150"
+    ],
+    [
+     "e7",
+     "Hypatia",
+     "d2",
+     "e7",
+     "x"
+    ]
+   ],
+   "count": 7
+  },
+  "Dept": {
+   "columns": [
+    "ID",
+    "name",
+    "sec"
+   ],
+   "rows": [
+    [
+     "d1",
+     "HR",
+     "e3"
+    ],
+    [
+     "d2",
+     "Admin",
+     "e6"
+    ],
+    [
+     "d3",
+     "IT",
+     "e5"
+    ]
+   ],
+   "count": 3
+  },
+  "QR": {
+   "columns": [
+    "ID",
+    "f",
+    "g"
+   ],
+   "rows": [
+    [
+     "qr1",
+     "e2",
+     "d1"
+    ],
+    [
+     "qr2",
+     "e6",
+     "d1"
+    ],
+    [
+     "qr3",
+     "e6",
+     "d2"
+    ]
+   ],
+   "count": 3
+  }
+ }
+}
