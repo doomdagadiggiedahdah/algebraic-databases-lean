@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install TeX Live and Graphviz
         run: |
@@ -35,7 +35,7 @@ jobs:
             texlive-fonts-recommended graphviz libgraphviz-dev
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -52,7 +52,7 @@ jobs:
           cp -r blueprint/web _site/blueprint
 
       - name: Upload site
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: site
           path: _site
@@ -63,7 +63,7 @@ jobs:
     continue-on-error: true
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Free disk space
         run: |
@@ -95,10 +95,15 @@ jobs:
         working-directory: docbuild
         run: |
           MATHLIB_NO_CACHE_ON_UPDATE=1 lake update doc-gen4
-          lake build AlgDB:docs
+          # Lake holds a lot of memory by the end; starting its small `git` helper processes
+          # then fails with ENOMEM under the default overcommit rule. Allow overcommit, and
+          # retry: a rerun redoes only the failed steps.
+          sudo sysctl -w vm.overcommit_memory=1
+          for i in 1 2 3; do lake build AlgDB:docs && exit 0; echo "retry $i"; done
+          exit 1
 
       - name: Upload API docs
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: api-docs
           path: docbuild/.lake/build/doc
@@ -112,26 +117,26 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Download site
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: site
           path: _site
 
       - name: Download API docs (if built)
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: api-docs
           path: _site/docs
 
       - name: Configure Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
