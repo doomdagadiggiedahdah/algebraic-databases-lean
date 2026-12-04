@@ -1,0 +1,15 @@
+# Separate Lake project for the doc-gen4 API docs, so the main build does not depend on doc-gen4.
+# Used by .github/workflows/blueprint.yml:  cd docbuild && lake update doc-gen4 && lake build AlgDB:docs
+name = "docbuild"
+reservoir = false
+version = "0.1.0"
+packagesDir = "../.lake/packages"
+
+[[require]]
+name = "algdb"
+path = "../"
+
+[[require]]
+scope = "leanprover"
+name = "doc-gen4"
+rev = "v4.36.0"
