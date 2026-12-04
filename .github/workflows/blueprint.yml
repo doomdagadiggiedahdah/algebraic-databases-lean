@@ -1,0 +1,73 @@
+name: Blueprint
+
+# Builds the web blueprint (leanblueprint / plasTeX) and publishes it to GitHub Pages.
+# Needs: repository Settings -> Pages -> Source = "GitHub Actions".
+#
+# Not done here yet (planned as a later change): `lake build`, the doc-gen4 API docs
+# (to be built in a separate docbuild/ lake project and copied to _site/docs), and a CI
+# name check. The check can be run by hand in a built checkout:
+#   lake env lean --run blueprint/CheckDecls.lean
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install TeX Live and Graphviz
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            texlive-latex-base texlive-latex-recommended texlive-latex-extra \
+            texlive-fonts-recommended graphviz libgraphviz-dev
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install leanblueprint
+        run: pip install leanblueprint
+
+      - name: Build the web blueprint
+        run: leanblueprint web
+
+      - name: Assemble the site
+        run: |
+          mkdir -p _site
+          cp -r home_page/. _site/
+          cp -r blueprint/web _site/blueprint
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
