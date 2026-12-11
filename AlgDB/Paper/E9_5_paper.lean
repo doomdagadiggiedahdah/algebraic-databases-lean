@@ -5,7 +5,7 @@ import AlgDB.Paper.E5_13_paper
 import AlgDB.Paper.E9_5
 
 /-!
-# Example 9.5, faithful statements (DRAFT: statements only, proofs `sorry`)
+# Example 9.5, faithful statements
 
 `ref/paper.txt` l.5615 onward: the query `Q = Q93` of Example 9.3 on the schema `S` of Example 5.8.
 

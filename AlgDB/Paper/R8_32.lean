@@ -5,7 +5,6 @@ import AlgDB.Double.DataHPaste
 
 /-!
 # Remark 8.32: the collage correspondence `(−)~ : 𝔻ata → ℙrof` is a lax double functor
-(DRAFT: statements only; every `sorry` is a proof obligation, none is data)
 
 `ref/paper.txt` lines 5363-5380 (the remark is stated, not used or proved, in the paper).
 The repo has no lax double functors, so a minimal one is defined here (Grandis-Pare style):

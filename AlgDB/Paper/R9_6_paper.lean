@@ -3,7 +3,7 @@ import AlgDB.Paper.E7_8_paper
 import AlgDB.Paper.R9_6
 
 /-!
-# Remark 9.6 (b), faithful statements (DRAFT: statements only, proofs `sorry`)
+# Remark 9.6 (b), faithful statements
 
 `ref/paper.txt` §9.6, summary: Example 9.5's query reproduces the outcome of Examples 7.8 and
 7.10; one checks that the bimodule collage is `Col(M) ≅ T` from (25) and that `F`, `G` there are
